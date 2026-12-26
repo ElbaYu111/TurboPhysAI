@@ -132,6 +132,17 @@ optimization_groups:
       model.modeling_spirit.ActionExpert.finish:
       - ast-v1:8cfd55b6ff8aae252ea98d43b6ff5924cb2f5b2c6933bd16437023b843723a86
   accuracy_only: false
+- id: spirit_v18.tiled_swiglu
+  enabled: true
+  options: {}
+  trust:
+    source_hashes:
+      liger_kernel.transformers.swiglu.LigerSwiGLUMLP.forward:
+      - source-v1:fe099fd9690dbc96d19ace55ccdfcd384f9dc3a5c7470ad7a44fa5776094b8a1
+    ast_hashes:
+      liger_kernel.transformers.swiglu.LigerSwiGLUMLP.forward:
+      - ast-v1:ad6c709d3a2c99d4f55f0011b1b3e9120a4e4d32f6d104da7ea83947c08945c1
+  accuracy_only: false
 optimization_modules:
 - turbo_physai.optimizations.common.pytorch.catalog
 - turbo_physai.optimizations.models.spirit_v18.catalog

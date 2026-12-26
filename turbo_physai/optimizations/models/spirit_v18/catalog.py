@@ -104,3 +104,13 @@ TIMESTEP_MODULATION = group(
         replacement="turbo_physai.optimizations.models.spirit_v18.timestep_modulation.action_expert_finish",
     ),
 )
+
+
+TILED_SWIGLU = group(
+    "spirit_v18.tiled_swiglu",
+    replace(
+        target="liger_kernel.transformers.swiglu.LigerSwiGLUMLP.forward",
+        replacement="turbo_physai.optimizations.models.spirit_v18.swiglu.forward",
+        runtime_condition="turbo_physai.optimizations.models.spirit_v18.swiglu.use_tiled_swiglu",
+    ),
+)

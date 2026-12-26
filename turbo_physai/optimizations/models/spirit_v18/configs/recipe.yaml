@@ -37,3 +37,5 @@ optimization_groups:
     enabled: true
   - id: spirit_v18.timestep_modulation
     enabled: true
+  - id: spirit_v18.tiled_swiglu
+    enabled: true
