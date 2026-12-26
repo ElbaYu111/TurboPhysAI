@@ -1,4 +1,4 @@
-"""Keep joint block activations while checkpointing language-only layers."""
+"""Keep joint activations and selectively checkpoint language-only layers."""
 
 import torch
 
@@ -40,6 +40,10 @@ def velocity(self, state, actions, time, prefix, cache=None):
     suffix_rope = self.vlm.language_model.rotary_emb(suffix, positions)
     layers = self.vlm.language_model.layers
     hidden = self.vlm.get_input_embeddings()(input_ids)
+    keep = 0
+    retention = getattr(self, "_spirit_retention", None)
+    if packed and retention is not None:
+        keep = retention.configure(hidden, state.size(0), prefix["pixel_values"].size(0))
     image_rows = None
     if packed and input_ids.is_cuda and getattr(torch.version, "__hcu_version__", None):
         image_rows = (input_ids[0] == self.vlm.config.image_token_id).nonzero(as_tuple=True)[0]
@@ -63,15 +67,17 @@ def velocity(self, state, actions, time, prefix, cache=None):
         kwargs = {}
     for index, layer in enumerate(layers):
         if index < self.layer_offset:
-            hidden = checkpoint(
-                layer,
-                use_reentrant=False,
+            layer_kwargs = dict(
                 hidden_states=hidden,
                 position_embeddings=prefix_rope,
                 attention_mask=native_mask,
                 use_cache=False,
                 **kwargs,
             )
+            if index < self.layer_offset - keep:
+                hidden = checkpoint(layer, use_reentrant=False, **layer_kwargs)
+            else:
+                hidden = layer(**layer_kwargs)
         else:
             expert = self.expert.layers[index - self.layer_offset]
             # Keep activations for joint language/action blocks to avoid recomputation.

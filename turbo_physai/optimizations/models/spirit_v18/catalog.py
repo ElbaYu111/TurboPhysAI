@@ -114,3 +114,13 @@ TILED_SWIGLU = group(
         runtime_condition="turbo_physai.optimizations.models.spirit_v18.swiglu.use_tiled_swiglu",
     ),
 )
+
+
+FSDP2_RETENTION = group(
+    "spirit_v18.fsdp2_retention",
+    wrap(
+        target="training.distributed.prepare_fsdp2",
+        replacement="turbo_physai.optimizations.models.spirit_v18.retention.wrap_prepare_fsdp2",
+    ),
+    depends_on=("spirit_v18.skip_joint_checkpoint",),
+)

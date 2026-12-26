@@ -11,6 +11,8 @@ kind: RuntimeConfig
 environment:
   set:
     GPU_MAX_HW_QUEUES: "16"
+    # Reuse allocation sizes across slightly different packed prompt lengths.
+    PYTORCH_ALLOC_CONF: "roundup_power2_divisions:16"
   unset: []
 
 # Not set here on purpose: ROCBLAS_TENSILE_LIBPATH.  The rocBLAS tuning library

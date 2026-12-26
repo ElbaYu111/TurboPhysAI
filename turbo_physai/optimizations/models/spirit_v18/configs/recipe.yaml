@@ -39,3 +39,5 @@ optimization_groups:
     enabled: true
   - id: spirit_v18.tiled_swiglu
     enabled: true
+  - id: spirit_v18.fsdp2_retention
+    enabled: true
