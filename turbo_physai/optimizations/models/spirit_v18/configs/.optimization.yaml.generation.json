@@ -4,14 +4,14 @@
   "model_commit": "7eeaa12cba5a5c376ddd3fcf52fddec3b88709ce",
   "config": {
     "path": "optimization.yaml",
-    "sha256": "0de458c25471e72309c53ef0876b9357b1b350b8cc88f95a0b8f19ff0cd9489c"
+    "sha256": "8015752eec3c013bbc39767e25b43a3f76aaf08e814278b68a5e8f3d4c9681a3"
   },
   "inputs": [
     {
       "role": "recipe",
       "base": "package",
       "path": "optimizations/models/spirit_v18/configs/recipe.yaml",
-      "sha256": "30110eb5b7004637f17b5304e8400927d2f65ba31082cd4e1d3d6d19b1ca44f5"
+      "sha256": "7f8bdfed8dd3ca64738eabf817c7b9224a18ffa2fceb3f0efe8bc476cf571498"
     },
     {
       "role": "catalog",
@@ -23,7 +23,7 @@
       "role": "catalog",
       "base": "package",
       "path": "optimizations/models/spirit_v18/catalog.py",
-      "sha256": "af19301d71dbd322a63a589f1254d677fe5c77e867150fd1bbd4b363faf8a1aa"
+      "sha256": "42b38a9f18f1e2bf07c66783b5cb3af2e712c5c098d5cadf460fe7c521804c58"
     }
   ]
 }

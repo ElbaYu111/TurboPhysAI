@@ -165,6 +165,15 @@ optimization_groups:
       model.modeling_spirit.load_file:
       - ast-v1:77b23b692780c88d06aa03e4de426e78250f4d92522171ddf3d2a7a6b1486f9d
   accuracy_only: false
+- id: spirit_v18.gqa_reduce
+  enabled: true
+  options: {}
+  trust:
+    source_hashes:
+      flash_attn_2_cuda.varlen_bwd:
+      - artifact-v1:52aafe9b4d83d25a02dc3d95f4e6fbc9d62fbc9c36993caf71ed320611a15593
+    ast_hashes: {}
+  accuracy_only: false
 optimization_modules:
 - turbo_physai.optimizations.common.pytorch.catalog
 - turbo_physai.optimizations.models.spirit_v18.catalog

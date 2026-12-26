@@ -80,6 +80,13 @@ def velocity(self, state, actions, time, prefix, cache=None):
                 hidden = layer(**layer_kwargs)
         else:
             expert = self.expert.layers[index - self.layer_offset]
+            # Only the final action stream reaches the loss. The last
+            # expert still needs the prefix keys/values and their gradients.
+            if (
+                index == len(layers) - 1 and packed and keep and getattr(retention, "fast", False)
+                and not self.config.use_state and layer.self_attn.attention_dropout == 0
+            ):
+                lengths._spirit_final_layer = layer
             # Keep activations for joint language/action blocks to avoid recomputation.
             hidden, suffix = expert(
                 layer,

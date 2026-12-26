@@ -43,3 +43,5 @@ optimization_groups:
     enabled: true
   - id: spirit_v18.shared_checkpoint
     enabled: true
+  - id: spirit_v18.gqa_reduce
+    enabled: true

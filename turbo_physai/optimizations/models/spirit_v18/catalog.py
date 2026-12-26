@@ -133,3 +133,12 @@ SHARED_CHECKPOINT = group(
         replacement="turbo_physai.optimizations.models.spirit_v18.checkpoint_io.wrap_load_file",
     ),
 )
+
+
+GQA_REDUCE = group(
+    "spirit_v18.gqa_reduce",
+    wrap(
+        target="flash_attn_2_cuda.varlen_bwd",
+        replacement="turbo_physai.optimizations.models.spirit_v18.gqa_reduce.wrap_varlen_backward",
+    ),
+)
