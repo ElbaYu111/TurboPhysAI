@@ -63,6 +63,23 @@ def wrap_block(original, options):
     return forward
 
 
+def _vision_qk(q, k, cos, sin):
+    if q.is_cuda and q.dtype == torch.bfloat16 and getattr(torch.version, "__hcu_version__", None):
+        from liger_kernel.ops.rope import LigerRopeFunction
+        from liger_kernel.transformers.rope import liger_rotary_pos_emb_vision
+
+        if qwen.apply_rotary_pos_emb_vision is liger_rotary_pos_emb_vision:
+            # Q/K are strided slices of the QKV projection. Liger packs them
+            # before its in-place rotation and promotes tiles to sin.dtype.
+            # Keep FP32 math without staging full FP32 Q/K or dQ/dK buffers.
+            return LigerRopeFunction.apply(
+                q.unsqueeze(0).transpose(1, 2), k.unsqueeze(0).transpose(1, 2),
+                cos.float().unsqueeze(0), sin.float().unsqueeze(0),
+            )
+    q, k = qwen.apply_rotary_pos_emb_vision(q, k, cos, sin)
+    return q.transpose(0, 1).unsqueeze(0), k.transpose(0, 1).unsqueeze(0)
+
+
 def wrap_attention(original, options):
     if torch_compile_disabled():
         return original
@@ -78,12 +95,12 @@ def wrap_attention(original, options):
         seq_len = hidden_states.shape[0]
         q, k, v = self.qkv(hidden_states).reshape(seq_len, 3, self.num_heads, -1).unbind(1)
         # Resolve RoPE at call time so Spirit's packed training can install Liger.
-        q, k = qwen.apply_rotary_pos_emb_vision(q, k, *position_embeddings)
+        q, k = _vision_qk(q, k, *position_embeddings)
         attention = qwen.ALL_ATTENTION_FUNCTIONS["flash_attention_2"]
         output, _ = attention(
             self,
-            q.transpose(0, 1).unsqueeze(0),
-            k.transpose(0, 1).unsqueeze(0),
+            q,
+            k,
             v.transpose(0, 1).unsqueeze(0),
             attention_mask=None,
             scaling=self.scaling,
