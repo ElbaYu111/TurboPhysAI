@@ -124,3 +124,12 @@ FSDP2_RETENTION = group(
     ),
     depends_on=("spirit_v18.skip_joint_checkpoint",),
 )
+
+
+SHARED_CHECKPOINT = group(
+    "spirit_v18.shared_checkpoint",
+    wrap(
+        target="model.modeling_spirit.load_file",
+        replacement="turbo_physai.optimizations.models.spirit_v18.checkpoint_io.wrap_load_file",
+    ),
+)

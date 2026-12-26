@@ -154,6 +154,17 @@ optimization_groups:
       training.distributed.prepare_fsdp2:
       - ast-v1:b7ecc72b7ee4750092a00996912e6c98c3fe4201c08fa04ae4f6e7d076a0be29
   accuracy_only: false
+- id: spirit_v18.shared_checkpoint
+  enabled: true
+  options: {}
+  trust:
+    source_hashes:
+      model.modeling_spirit.load_file:
+      - source-v1:1c6425677725938576eae9686852e1c64c8cc5ee144b3aeb445eeecb4cb86a61
+    ast_hashes:
+      model.modeling_spirit.load_file:
+      - ast-v1:77b23b692780c88d06aa03e4de426e78250f4d92522171ddf3d2a7a6b1486f9d
+  accuracy_only: false
 optimization_modules:
 - turbo_physai.optimizations.common.pytorch.catalog
 - turbo_physai.optimizations.models.spirit_v18.catalog

@@ -41,3 +41,5 @@ optimization_groups:
     enabled: true
   - id: spirit_v18.fsdp2_retention
     enabled: true
+  - id: spirit_v18.shared_checkpoint
+    enabled: true
