@@ -6,7 +6,7 @@ from functools import wraps
 import torch
 import torch.distributed as dist
 
-from . import fast_training, torch_compile_disabled
+from . import torch_compile_disabled
 
 
 class DecoderRetention:
@@ -18,7 +18,7 @@ class DecoderRetention:
         self.stages = (*layers[:policy.layer_offset], *policy.expert.layers)
         props = torch.cuda.get_device_properties(device)
         self.capacity = props.total_memory
-        self.fast = fast_training() and getattr(props, "gcnArchName", "").startswith("gfx936")
+        self.fast = getattr(props, "gcnArchName", "").startswith("gfx936")
         self.active_keep = 0
         self.offset = policy.layer_offset
         self.mlps = []
@@ -83,8 +83,7 @@ def wrap_prepare_fsdp2(original, options):
                     policy._spirit_retention.fast and torch.are_deterministic_algorithms_enabled()
                     and os.getenv("TURBO_PHYSAI_SPIRIT_KEEP_MEMORY_FILL") != "1"
                 ):
-                    # Only in dedicated torchrun workers. Keep deterministic
-                    # algorithms and FA2 backward, skip the debug NaN fill.
+                    # Keep deterministic algorithms and FA2 backward, skip the debug NaN fill.
                     torch.utils.deterministic.fill_uninitialized_memory = False
         return model
 

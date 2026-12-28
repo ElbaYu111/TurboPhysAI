@@ -41,11 +41,9 @@ def _snapshot(source, stack, directory="/dev/shm"):
 def wrap_load_file(original, options):
     @wraps(original)
     def load_file(filename, device="cpu"):
-        # Only the single-node launcher opts in: its workers all load the same
-        # file after process group initialization. Leave rank-local loads alone.
+        # All eight local workers must participate in the same model load.
         if not (
             device == "cpu"
-            and os.getenv("TURBO_PHYSAI_SPIRIT_STAGE_CHECKPOINT") == "1"
             and os.getenv("LOCAL_WORLD_SIZE") == "8"
             and dist.is_initialized() and dist.get_world_size() == 8
             and Path(filename).name == "model.safetensors"

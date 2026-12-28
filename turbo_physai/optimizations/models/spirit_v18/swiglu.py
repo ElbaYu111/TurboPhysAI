@@ -4,8 +4,6 @@ import os
 
 import torch
 
-from . import fast_training
-
 
 def use_tiled_swiglu(self, x):
     return (
@@ -54,7 +52,6 @@ def _use_fast_projection(layer, x, *, min_tokens=10752):
         and x.size(0) == 1 and min_tokens <= x.size(1) <= 12032
         and supported_projection(layer) and layer.weight.dtype == x.dtype
         and torch.is_grad_enabled()
-        and (fast_training() or not torch.are_deterministic_algorithms_enabled())
         and os.getenv("TURBO_PHYSAI_SPIRIT_FAST_MLP", "1") != "0"
         and getattr(torch.cuda.get_device_properties(x.device), "gcnArchName", "").startswith("gfx936")
     )

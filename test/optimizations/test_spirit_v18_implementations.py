@@ -10,9 +10,12 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from turbo_physai.optimizations.models.spirit_v18 import (
+    checkpoint_io,
     expert_compile as expert,
     gradient_checkpoint,
     patch_conv,
+    retention,
+    swiglu,
     timestep_modulation,
     vision_position,
 )
@@ -33,6 +36,64 @@ def _check_gradients(actual, expected, inputs):
         torch.autograd.grad(expected, inputs, grad),
         rtol=1e-5, atol=1e-6,
     )
+
+
+def test_shared_checkpoint_default_and_fallback(monkeypatch, tmp_path):
+    source = tmp_path / "model.safetensors"
+    local = tmp_path / "staged"
+    local.touch()
+    original = Mock()
+    load = checkpoint_io.wrap_load_file(original, {})
+    dist = Mock()
+    dist.is_initialized.return_value = True
+    dist.get_world_size.return_value = 8
+    dist.get_rank.return_value = 0
+    monkeypatch.setattr(checkpoint_io, "dist", dist)
+    monkeypatch.setenv("LOCAL_WORLD_SIZE", "8")
+    snapshot = Mock(return_value=str(local))
+    monkeypatch.setattr(checkpoint_io, "_snapshot", snapshot)
+
+    load(source)
+    original.assert_called_once_with(str(local), device="cpu")
+    dist.barrier.assert_called_once_with()
+
+    snapshot.return_value = None
+    load(source)
+    original.assert_called_with(source, device="cpu")
+    dist.reset_mock()
+    monkeypatch.setenv("LOCAL_WORLD_SIZE", "4")
+    load(source)
+    dist.broadcast_object_list.assert_not_called()
+    original.assert_called_with(source, device="cpu")
+
+
+def test_gfx936_training_defaults(monkeypatch):
+    props = SimpleNamespace(gcnArchName="gfx936", total_memory=64 << 30)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda device: props)
+    monkeypatch.setattr(torch, "are_deterministic_algorithms_enabled", lambda: True)
+    monkeypatch.setattr(torch.version, "__hcu_version__", "test", raising=False)
+    monkeypatch.delenv("TURBO_PHYSAI_SPIRIT_FAST_MLP", raising=False)
+    monkeypatch.delenv("TURBO_PHYSAI_SPIRIT_FOLD_ACTION_HEADS", raising=False)
+    projection = torch.nn.Linear(9728, 2560, bias=False, device="meta", dtype=torch.bfloat16)
+    x = Mock(is_cuda=True, dtype=torch.bfloat16, device="cuda", ndim=3)
+    x.size.side_effect = (1, 11682)
+    assert swiglu._use_fast_projection(projection, x)
+
+    query = SimpleNamespace(is_cuda=True, dtype=torch.bfloat16, device="cuda", shape=(16, 32, 128))
+    key = SimpleNamespace(shape=(16, 8, 128))
+    module = SimpleNamespace(training=True, attention_dropout=0)
+    assert not expert._fold_action_heads(module, query, key, 16)
+    monkeypatch.setenv("TURBO_PHYSAI_SPIRIT_FOLD_ACTION_HEADS", "1")
+    assert expert._fold_action_heads(module, query, key, 16)
+
+    monkeypatch.setenv("TURBO_PHYSAI_SPIRIT_FAST_MLP", "0")
+    policy = SimpleNamespace(
+        vlm=SimpleNamespace(language_model=SimpleNamespace(layers=[])),
+        expert=SimpleNamespace(layers=[]), layer_offset=0,
+    )
+    assert retention.DecoderRetention(policy, "cuda").fast
+    props.gcnArchName = "gfx90a"
+    assert not retention.DecoderRetention(policy, "cuda").fast
 
 
 def test_patch_projection(monkeypatch):

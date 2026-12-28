@@ -5,7 +5,7 @@ from functools import wraps
 
 import torch
 
-from . import fast_training, torch_compile_disabled
+from . import torch_compile_disabled
 
 
 def use_packed_forward(self, layer, prefix, suffix, prefix_rope, suffix_rope, valid, temb, num_state_tokens=1):
@@ -98,7 +98,7 @@ def _fold_action_heads(module, query, key, width):
         torch.are_deterministic_algorithms_enabled()
         or os.getenv("FLASH_ATTENTION_DETERMINISTIC") == "1"
     )
-    if deterministic and not (fast_training() and fold == "1"):
+    if deterministic and fold != "1":
         return False
     return (
         query.is_cuda and getattr(torch.version, "__hcu_version__", None)
