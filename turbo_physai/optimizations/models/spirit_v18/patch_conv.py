@@ -17,6 +17,13 @@ def supports_patch_conv(self, hidden_states: torch.Tensor) -> bool:
         and proj.groups == 1
         and proj.padding == (0, 0, 0)
         and proj.dilation == (1, 1, 1)
+        # F.linear bypasses Conv3d.__call__, including local and global module hooks.
+        # Keep the native call if this PyTorch version lacks a hook registry.
+        and not any(
+            getattr(proj, f"_{name}_hooks", True)
+            or getattr(torch.nn.modules.module, f"_global_{name}_hooks", True)
+            for name in ("forward_pre", "forward", "backward_pre", "backward")
+        )
     )
 
 

@@ -109,6 +109,24 @@ def test_patch_projection(monkeypatch):
     _check_gradients(patch_conv.forward(embed, x), expected, (x, *proj.parameters()))
 
 
+@pytest.mark.parametrize("scope", ["projection", "global"])
+@pytest.mark.parametrize("hook", ["forward_pre", "forward", "full_backward_pre", "full_backward"])
+def test_patch_projection_respects_hooks(monkeypatch, scope, hook):
+    proj = torch.nn.Conv3d(3, 8, (2, 4, 4))
+    embed = SimpleNamespace(training=True, temporal_patch_size=2, patch_size=4, proj=proj)
+    x = SimpleNamespace(device=torch.device("cuda"))
+    monkeypatch.setattr(torch.version, "__hcu_version__", "test", raising=False)
+
+    if scope == "global":
+        register = getattr(torch.nn.modules.module, f"register_module_{hook}_hook")
+    else:
+        register = getattr(proj, f"register_{hook}_hook")
+    assert patch_conv.supports_patch_conv(embed, x)
+    with register(lambda *args: None):
+        assert not patch_conv.supports_patch_conv(embed, x)
+    assert patch_conv.supports_patch_conv(embed, x)
+
+
 @pytest.mark.parametrize("finish", [False, True], ids=["ada_rms_norm", "action_expert_finish"])
 def test_packed_timestep_modulation(finish):
     norm = torch.nn.RMSNorm(8, eps=1e-6)
